@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import type { Rezept } from '@/types'
 import { RouterLink } from 'vue-router'
 import Button from 'primevue/button'
@@ -12,6 +13,14 @@ defineProps<{
 const emit = defineEmits<{
   loeschen: [id: number]
 }>()
+
+// Id des Rezepts, dessen Loeschen gerade nachgefragt wird.
+const nachfrageFuer = ref<number | null>(null)
+
+function bestaetigen(id: number) {
+  nachfrageFuer.value = null
+  emit('loeschen', id)
+}
 </script>
 
 <template>
@@ -24,13 +33,32 @@ const emit = defineEmits<{
           <SchwierigkeitPlakette :schwierigkeit="rezept.schwierigkeit" />
         </span>
       </RouterLink>
+      <div v-if="nachfrageFuer === rezept.id" class="nachfrage" role="group">
+        <span class="nachfrage-text">„{{ rezept.titel }}“ löschen?</span>
+        <Button
+          label="Löschen"
+          severity="danger"
+          size="small"
+          :aria-label="`${rezept.titel} endgültig löschen`"
+          @click="bestaetigen(rezept.id)"
+        />
+        <Button
+          label="Abbrechen"
+          severity="secondary"
+          variant="text"
+          size="small"
+          aria-label="Löschen abbrechen"
+          @click="nachfrageFuer = null"
+        />
+      </div>
       <Button
+        v-else
         icon="pi pi-trash"
         severity="secondary"
         variant="text"
         rounded
         :aria-label="`${rezept.titel} löschen`"
-        @click="emit('loeschen', rezept.id)"
+        @click="nachfrageFuer = rezept.id"
       />
     </li>
   </ul>
@@ -82,5 +110,17 @@ const emit = defineEmits<{
 
 .portionen {
   color: var(--zinn);
+}
+
+.nachfrage {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.nachfrage-text {
+  font-weight: 600;
 }
 </style>

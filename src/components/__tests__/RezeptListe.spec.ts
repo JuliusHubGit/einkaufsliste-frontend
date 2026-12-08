@@ -63,7 +63,7 @@ describe('RezeptListe', () => {
     expect(wrapper.text()).toContain('Keine Rezepte vorhanden')
   })
 
-  it('meldet die Id des Rezepts, wenn Loeschen geklickt wird', async () => {
+  it('fragt nach, bevor ein Rezept geloescht wird', async () => {
     const wrapper = mount(RezeptListe, {
       props: { rezepte: beispielRezepte },
       global: { stubs: { RouterLink: RouterLinkStub } },
@@ -71,6 +71,33 @@ describe('RezeptListe', () => {
 
     await wrapper.get('button[aria-label="Linsensuppe löschen"]').trigger('click')
 
+    expect(wrapper.emitted('loeschen')).toBeUndefined()
+    expect(wrapper.text()).toContain('„Linsensuppe“ löschen?')
+  })
+
+  it('meldet die Id des Rezepts erst nach der Bestaetigung', async () => {
+    const wrapper = mount(RezeptListe, {
+      props: { rezepte: beispielRezepte },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+
+    await wrapper.get('button[aria-label="Linsensuppe löschen"]').trigger('click')
+    await wrapper.get('button[aria-label="Linsensuppe endgültig löschen"]').trigger('click')
+
     expect(wrapper.emitted('loeschen')).toEqual([[2]])
+  })
+
+  it('loescht nichts, wenn die Nachfrage abgebrochen wird', async () => {
+    const wrapper = mount(RezeptListe, {
+      props: { rezepte: beispielRezepte },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+
+    await wrapper.get('button[aria-label="Linsensuppe löschen"]').trigger('click')
+    await wrapper.get('button[aria-label="Löschen abbrechen"]').trigger('click')
+
+    expect(wrapper.emitted('loeschen')).toBeUndefined()
+    expect(wrapper.text()).not.toContain('löschen?')
+    expect(wrapper.find('button[aria-label="Linsensuppe löschen"]').exists()).toBe(true)
   })
 })

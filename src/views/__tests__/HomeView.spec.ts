@@ -76,6 +76,7 @@ describe('HomeView', () => {
     const wrapper = mount(HomeView, { global: { stubs: { RouterLink: RouterLinkStub } } })
     await flushPromises()
     await wrapper.get('button[aria-label="Linsensuppe löschen"]').trigger('click')
+    await wrapper.get('button[aria-label="Linsensuppe endgültig löschen"]').trigger('click')
     await flushPromises()
 
     expect(apiClient.delete).toHaveBeenCalledWith('/api/rezepte/2')
@@ -90,6 +91,7 @@ describe('HomeView', () => {
     const wrapper = mount(HomeView, { global: { stubs: { RouterLink: RouterLinkStub } } })
     await flushPromises()
     await wrapper.get('button[aria-label="Linsensuppe löschen"]').trigger('click')
+    await wrapper.get('button[aria-label="Linsensuppe endgültig löschen"]').trigger('click')
     await flushPromises()
 
     expect(wrapper.text()).toContain('Linsensuppe')

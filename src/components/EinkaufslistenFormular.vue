@@ -6,6 +6,7 @@ import Button from 'primevue/button'
 import InputNumber from 'primevue/inputnumber'
 import Message from 'primevue/message'
 import { apiClient } from '@/api/client'
+import { vorschlaegeLaden } from '@/api/vorschlaege'
 import type { Einkaufslisteneintrag, Feldfehler, NeuerEintrag } from '@/types'
 
 const emit = defineEmits<{
@@ -19,16 +20,8 @@ const feldfehler = ref<Feldfehler>({})
 const fehler = ref(false)
 const sendet = ref(false)
 
-async function vorschlaegeLaden(event: AutoCompleteCompleteEvent) {
-  try {
-    const response = await apiClient.get<string[]>('/api/einkaufsliste/vorschlaege', {
-      params: { q: event.query },
-    })
-    vorschlaege.value = response.data
-  } catch {
-    // Ohne Vorschlaege laesst sich trotzdem eintragen
-    vorschlaege.value = []
-  }
+async function vorschlaegeAnzeigen(event: AutoCompleteCompleteEvent) {
+  vorschlaege.value = await vorschlaegeLaden(event.query)
 }
 
 async function hinzufuegen() {
@@ -81,7 +74,7 @@ async function hinzufuegen() {
         :invalid="!!feldfehler.name"
         :delay="200"
         fluid
-        @complete="vorschlaegeLaden"
+        @complete="vorschlaegeAnzeigen"
       />
       <Message v-if="feldfehler.name" severity="error" size="small" variant="simple">
         {{ feldfehler.name }}

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import axios from 'axios'
+import AutoComplete, { type AutoCompleteCompleteEvent } from 'primevue/autocomplete'
 import Button from 'primevue/button'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
@@ -9,6 +10,7 @@ import MultiSelect from 'primevue/multiselect'
 import SelectButton from 'primevue/selectbutton'
 import Textarea from 'primevue/textarea'
 import { apiClient } from '@/api/client'
+import { vorschlaegeLaden } from '@/api/vorschlaege'
 import {
   schwierigkeitBezeichnung,
   type NeuesRezept,
@@ -45,6 +47,12 @@ const titel = ref('')
 const portionen = ref<number | null>(2)
 const schwierigkeit = ref<Schwierigkeit>('NORMAL')
 const zutaten = ref<ZutatZeile[]>([])
+// Es ist immer nur eine Vorschlagsliste offen, daher reicht eine fuer alle Zutatenzeilen
+const vorschlaege = ref<string[]>([])
+
+async function vorschlaegeAnzeigen(event: AutoCompleteCompleteEvent) {
+  vorschlaege.value = await vorschlaegeLaden(event.query)
+}
 const schritte = ref<SchrittZeile[]>([])
 const feldfehler = ref<RezeptFeldfehler>({})
 const fehler = ref(false)
@@ -171,12 +179,15 @@ async function speichern() {
           <label :for="`zutat-${zutat.schluessel}-name`" class="unsichtbar"
             >Zutat {{ index + 1 }}</label
           >
-          <InputText
-            :id="`zutat-${zutat.schluessel}-name`"
+          <AutoComplete
             v-model="zutat.name"
+            :input-id="`zutat-${zutat.schluessel}-name`"
+            :suggestions="vorschlaege"
             placeholder="Zutat"
             :invalid="!!feldfehler[`zutaten[${index}].name`]"
+            :delay="200"
             fluid
+            @complete="vorschlaegeAnzeigen"
           />
           <Message
             v-if="feldfehler[`zutaten[${index}].name`]"

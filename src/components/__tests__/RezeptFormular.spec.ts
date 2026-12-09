@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils'
+import AutoComplete from 'primevue/autocomplete'
 import InputNumber from 'primevue/inputnumber'
 import InputText from 'primevue/inputtext'
 import MultiSelect from 'primevue/multiselect'
@@ -11,6 +12,7 @@ import { apiClient } from '@/api/client'
 vi.mock('@/api/client', () => ({
   apiClient: {
     post: vi.fn<(url: string, data: unknown) => Promise<unknown>>(),
+    get: vi.fn<(url: string, config: unknown) => Promise<unknown>>(),
   },
 }))
 
@@ -28,6 +30,10 @@ function feld(wrapper: VueWrapper, id: string) {
   return wrapper.findAllComponents(InputText).find((eingabe) => eingabe.attributes('id') === id)!
 }
 
+function zutatName(wrapper: VueWrapper, id: string) {
+  return wrapper.findAllComponents(AutoComplete).find((eingabe) => eingabe.props('inputId') === id)!
+}
+
 function zahl(wrapper: VueWrapper, id: string) {
   return wrapper.findAllComponents(InputNumber).find((eingabe) => eingabe.props('inputId') === id)!
 }
@@ -39,7 +45,7 @@ function zutatenAuswahl(wrapper: VueWrapper, schritt: number) {
 async function zutatenEintragen(wrapper: VueWrapper, namen: string[]) {
   for (const [index, name] of namen.entries()) {
     await wrapper.get('button[aria-label="Zutat hinzufügen"]').trigger('click')
-    feld(wrapper, `zutat-${index}-name`).vm.$emit('update:modelValue', name)
+    zutatName(wrapper, `zutat-${index}-name`).vm.$emit('update:modelValue', name)
   }
   await wrapper.vm.$nextTick()
 }
@@ -52,6 +58,32 @@ async function absenden(wrapper: VueWrapper) {
 describe('RezeptFormular', () => {
   beforeEach(() => {
     vi.mocked(apiClient.post).mockReset()
+    vi.mocked(apiClient.get).mockReset()
+  })
+
+  it('schlaegt beim Tippen einer Zutat Namen aus der Produktliste vor', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: ['Mehl', 'Dinkelmehl'] })
+    const wrapper = mount(RezeptFormular)
+    await zutatenEintragen(wrapper, [''])
+
+    zutatName(wrapper, 'zutat-0-name').vm.$emit('complete', { query: 'meh' })
+    await flushPromises()
+
+    expect(apiClient.get).toHaveBeenCalledWith('/api/einkaufsliste/vorschlaege', {
+      params: { q: 'meh' },
+    })
+    expect(zutatName(wrapper, 'zutat-0-name').props('suggestions')).toEqual(['Mehl', 'Dinkelmehl'])
+  })
+
+  it('laesst Zutaten auch ohne Vorschlaege eintragen, wenn das Laden fehlschlaegt', async () => {
+    vi.mocked(apiClient.get).mockRejectedValue(new Error('Network Error'))
+    const wrapper = mount(RezeptFormular)
+    await zutatenEintragen(wrapper, [''])
+
+    zutatName(wrapper, 'zutat-0-name').vm.$emit('complete', { query: 'meh' })
+    await flushPromises()
+
+    expect(zutatName(wrapper, 'zutat-0-name').props('suggestions')).toEqual([])
   })
 
   it('schickt Titel, Portionen, Schwierigkeit und Zutaten an das Backend', async () => {
@@ -62,7 +94,7 @@ describe('RezeptFormular', () => {
     zahl(wrapper, 'rezept-portionen').vm.$emit('update:modelValue', 4)
     wrapper.findComponent(SelectButton).vm.$emit('update:modelValue', 'EINFACH')
     await wrapper.get('button[aria-label="Zutat hinzufügen"]').trigger('click')
-    feld(wrapper, 'zutat-0-name').vm.$emit('update:modelValue', 'Mehl')
+    zutatName(wrapper, 'zutat-0-name').vm.$emit('update:modelValue', 'Mehl')
     zahl(wrapper, 'zutat-0-menge').vm.$emit('update:modelValue', 200)
     feld(wrapper, 'zutat-0-einheit').vm.$emit('update:modelValue', 'g')
     await absenden(wrapper)
